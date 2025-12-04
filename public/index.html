@@ -1,0 +1,555 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <title>BESS・総合商社ニュースダッシュボード</title>
+  <style>
+    /* === 全体の近未来ダークテーマ === */
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #e5e7eb;
+      background:
+        radial-gradient(circle at top left, #22d3ee33, transparent 60%),
+        radial-gradient(circle at bottom right, #a855f733, transparent 60%),
+        #020617;
+    }
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 24px 12px 40px;
+    }
+    .shell {
+      background: rgba(15, 23, 42, 0.85);
+      border-radius: 18px;
+      padding: 18px 14px 22px;
+      box-shadow:
+        0 20px 40px rgba(15, 23, 42, 0.9),
+        inset 0 0 0 1px rgba(148, 163, 184, 0.18);
+      backdrop-filter: blur(18px);
+    }
+
+    /* === ヘッダー === */
+    h1 {
+      font-size: 22px;
+      margin: 0 0 4px;
+      letter-spacing: 0.02em;
+    }
+    .subtitle {
+      color: #9ca3af;
+      font-size: 13px;
+      margin: 0 0 14px;
+    }
+
+    /* === レイアウト === */
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 24px;
+      margin-bottom: 10px;
+    }
+    .controls-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 180px;
+    }
+    .label {
+      font-size: 11px;
+      color: #9ca3af;
+    }
+    .buttons {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* === ボタン === */
+    button {
+      padding: 6px 14px;
+      border-radius: 9999px;
+      border: 1px solid #4b5563;
+      background: rgba(15, 23, 42, 0.9);
+      color: #e5e7eb;
+      cursor: pointer;
+      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.05s ease;
+      white-space: nowrap;
+    }
+    button:hover {
+      background: #1f2937;
+      border-color: #6b7280;
+      transform: translateY(-1px);
+    }
+    button.active {
+      background: linear-gradient(135deg, #22d3ee, #a855f7);
+      border-color: transparent;
+      color: #0f172a;
+      font-weight: 600;
+    }
+
+    /* === 検索バー === */
+    .search-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      min-width: 220px;
+    }
+    .search-input {
+      flex: 1;
+      min-width: 160px;
+      padding: 7px 10px;
+      border-radius: 9999px;
+      border: 1px solid #4b5563;
+      background: rgba(15, 23, 42, 0.95);
+      color: #e5e7eb;
+      font-size: 12px;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+    }
+    .search-input::placeholder {
+      color: #6b7280;
+    }
+    .search-input:focus {
+      border-color: #22d3ee;
+      box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.4);
+      background: rgba(15, 23, 42, 1);
+    }
+
+    /* === ステータス＋表示モード === */
+    .status-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin: 8px 2px 12px;
+      flex-wrap: wrap;
+    }
+    #status {
+      font-size: 12px;
+      color: #9ca3af;
+    }
+
+    /* === 記事リスト === */
+    .list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .card {
+      background: radial-gradient(circle at top left, rgba(34, 211, 238, 0.14), transparent 55%),
+                  radial-gradient(circle at bottom right, rgba(168, 85, 247, 0.16), transparent 55%),
+                  rgba(15, 23, 42, 0.97);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      box-shadow:
+        0 10px 25px rgba(15, 23, 42, 0.85),
+        inset 0 0 0 1px rgba(148, 163, 184, 0.18);
+    }
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .card-title {
+      font-size: 14px;
+      font-weight: 600;
+      margin: 0 0 4px;
+    }
+    .card-title a {
+      color: #e5e7eb;
+      text-decoration: none;
+    }
+    .card-title a:hover {
+      text-decoration: underline;
+    }
+    .meta {
+      font-size: 11px;
+      color: #9ca3af;
+    }
+    .desc {
+      font-size: 12px;
+      color: #d1d5db;
+      margin: 0;
+    }
+    .tag {
+      display: inline-block;
+      font-size: 10px;
+      background: rgba(15, 23, 42, 0.9);
+      padding: 2px 8px;
+      border-radius: 9999px;
+      margin-right: 6px;
+      border: 1px solid rgba(148, 163, 184, 0.6);
+    }
+
+    /* === お気に入りボタン === */
+    .star-btn {
+      border-radius: 9999px;
+      border: 1px solid rgba(250, 204, 21, 0.6);
+      background: rgba(15, 23, 42, 0.9);
+      padding: 2px 8px;
+      font-size: 13px;
+      min-width: 40px;
+      justify-content: center;
+    }
+    .star-btn.on {
+      background: radial-gradient(circle at center, rgba(250, 204, 21, 0.8), rgba(15, 23, 42, 1));
+      border-color: rgba(250, 204, 21, 0.9);
+      color: #0f172a;
+      box-shadow: 0 0 8px rgba(250, 204, 21, 0.9);
+    }
+
+    /* === レスポンシブ === */
+    @media (max-width: 768px) {
+      .shell {
+        padding: 16px 12px 20px;
+      }
+      h1 {
+        font-size: 20px;
+      }
+      .subtitle {
+        font-size: 12px;
+      }
+    }
+    @media (max-width: 600px) {
+      .controls {
+        flex-direction: column;
+      }
+      .controls-group {
+        width: 100%;
+      }
+      .search-row {
+        width: 100%;
+      }
+      .status-row {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="shell">
+      <h1>BESS・総合商社ニュースダッシュボード</h1>
+      <p class="subtitle">
+        蓄電池（BESS）と総合商社に関するニュースを、日本語 / 英語・キーワード・期間で横断的にウォッチできます。
+        気になった記事は⭐で保存しておくと、あとから「お気に入りモード」でまとめて確認できます。
+      </p>
+
+      <div class="controls">
+        <!-- カテゴリ -->
+        <div class="controls-group">
+          <div class="label">カテゴリ</div>
+          <div class="buttons">
+            <button id="btn-bess" class="active">🔋 BESS（蓄電池）</button>
+            <button id="btn-trading">🏢 総合商社</button>
+          </div>
+        </div>
+
+        <!-- 言語 -->
+        <div class="controls-group">
+          <div class="label">言語</div>
+          <div class="buttons">
+            <button id="btn-ja" class="active">🇯🇵 日本語</button>
+            <button id="btn-en">🇺🇸 English</button>
+          </div>
+        </div>
+
+        <!-- 期間 -->
+        <div class="controls-group">
+          <div class="label">期間</div>
+          <div class="buttons">
+            <button id="btn-range-7">直近 7 日</button>
+            <button id="btn-range-30" class="active">直近 30 日</button>
+            <button id="btn-range-90">直近 90 日</button>
+          </div>
+        </div>
+
+        <!-- 検索バー -->
+        <div class="controls-group" style="flex: 1; min-width: 220px;">
+          <div class="label">キーワード</div>
+          <div class="search-row">
+            <input
+              id="search-input"
+              class="search-input"
+              type="text"
+              placeholder="例: 再エネ, 国内市場, 系統用, PPA, LNG, オフグリッド など"
+            />
+            <button id="btn-search">🔍 検索</button>
+            <button id="btn-clear">✕ クリア</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="status-row">
+        <div id="status">ニュースを読み込み中...</div>
+        <div class="buttons">
+          <button id="btn-mode-normal" class="active">一覧表示</button>
+          <button id="btn-mode-fav">⭐ お気に入り</button>
+        </div>
+      </div>
+
+      <ul id="news-list" class="list"></ul>
+    </div>
+  </div>
+
+  <script>
+    let currentCategory = 'bess'; // 'bess' or 'trading'
+    let currentLang = 'ja';       // 'ja' or 'en'
+    let currentRange = 30;        // 7 / 30 / 90
+    let showFavorites = false;    // false: 通常, true: お気に入り
+
+    const FAVORITES_KEY = 'bessTradingNewsFavorites';
+
+    function setActiveButtons() {
+      document.getElementById('btn-bess').classList.toggle('active', currentCategory === 'bess');
+      document.getElementById('btn-trading').classList.toggle('active', currentCategory === 'trading');
+
+      document.getElementById('btn-ja').classList.toggle('active', currentLang === 'ja');
+      document.getElementById('btn-en').classList.toggle('active', currentLang === 'en');
+
+      document.getElementById('btn-range-7').classList.toggle('active', currentRange === 7);
+      document.getElementById('btn-range-30').classList.toggle('active', currentRange === 30);
+      document.getElementById('btn-range-90').classList.toggle('active', currentRange === 90);
+
+      document.getElementById('btn-mode-normal').classList.toggle('active', !showFavorites);
+      document.getElementById('btn-mode-fav').classList.toggle('active', showFavorites);
+    }
+
+    // --- お気に入り管理 ---
+
+    function loadFavorites() {
+      try {
+        const raw = localStorage.getItem(FAVORITES_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveFavorites(list) {
+      localStorage.setItem(FAVORITES_KEY, JSON.stringify(list));
+    }
+
+    function isFavorite(url) {
+      if (!url) return false;
+      const favs = loadFavorites();
+      return favs.some((f) => f.url === url);
+    }
+
+    function toggleFavorite(article, meta) {
+      const favs = loadFavorites();
+      const index = favs.findIndex((f) => f.url === article.url);
+      if (index >= 0) {
+        favs.splice(index, 1);
+      } else {
+        favs.push({
+          url: article.url,
+          title: article.title || '',
+          description: article.description || '',
+          sourceName: article.source?.name || '',
+          publishedAt: article.publishedAt || new Date().toISOString(),
+          category: meta.category,
+          lang: meta.lang,
+          tagText: meta.tagText,
+        });
+      }
+      saveFavorites(favs);
+    }
+
+    function filterFavoritesForCurrentView(query) {
+      const favs = loadFavorites();
+      const q = (query || '').toLowerCase();
+      const now = new Date();
+
+      return favs.filter((f) => {
+        if (f.category !== currentCategory || f.lang !== currentLang) return false;
+
+        // 期間フィルタ
+        if (currentRange > 0 && f.publishedAt) {
+          const d = new Date(f.publishedAt);
+          const diffDays = (now - d) / (1000 * 60 * 60 * 24);
+          if (diffDays > currentRange) return false;
+        }
+
+        if (!q) return true;
+
+        const text = (f.title + ' ' + f.description).toLowerCase();
+        return text.includes(q);
+      });
+    }
+
+    // --- レンダリング ---
+
+    function renderArticles(articles) {
+      setActiveButtons();
+
+      const status = document.getElementById('status');
+      const list = document.getElementById('news-list');
+      const searchInput = document.getElementById('search-input');
+      const query = searchInput.value.trim();
+
+      const locale = currentLang === 'ja' ? 'ja-JP' : 'en-US';
+
+      if (!articles || articles.length === 0) {
+        status.textContent = 'ニュースが取得できませんでした。キーワードや期間を変えてみてもよいかもしれません。';
+        list.innerHTML = '';
+        return;
+      }
+
+      let statusText = `モード: ${showFavorites ? '⭐ お気に入り' : '一覧'} / カテゴリ: ${
+        currentCategory === 'bess' ? 'BESS（蓄電池）' : '総合商社'
+      } / 言語: ${currentLang === 'ja' ? '日本語' : 'English'} / 期間: 直近 ${currentRange} 日`;
+      if (query) {
+        statusText += ` / キーワード: "${query}"`;
+      }
+      statusText += ` / 件数: ${articles.length} 件`;
+      list.innerHTML = '';
+      status.textContent = statusText;
+
+      articles.forEach((article) => {
+        const li = document.createElement('li');
+        li.className = 'card';
+
+        const published = article.publishedAt
+          ? new Date(article.publishedAt).toLocaleString(locale)
+          : '';
+
+        const tagText =
+          currentCategory === 'bess'
+            ? currentLang === 'ja'
+              ? 'BESS / 蓄電池'
+              : 'BESS / Storage'
+            : currentLang === 'ja'
+              ? '総合商社'
+              : 'Sogo Shosha';
+
+        const isFav = isFavorite(article.url || '');
+
+        li.innerHTML = `
+          <div class="meta-row">
+            <div class="meta">
+              <span class="tag">${tagText}</span>
+              ${article.source?.name || article.sourceName || 'ソース不明'} ｜ ${published}
+            </div>
+            <button class="star-btn ${isFav ? 'on' : ''}" data-url="${article.url || ''}">
+              ${isFav ? '⭐' : '☆'}
+            </button>
+          </div>
+          <h2 class="card-title">
+            <a href="${article.url || '#'}" target="_blank" rel="noopener noreferrer">
+              ${article.title || '(タイトルなし)'}
+            </a>
+          </h2>
+          <p class="desc">
+            ${article.description || '本文の要約がありません。'}
+          </p>
+        `;
+
+        const starBtn = li.querySelector('.star-btn');
+        if (starBtn && article.url) {
+          starBtn.onclick = () => {
+            toggleFavorite(article, { category: currentCategory, lang: currentLang, tagText });
+            const nowFav = isFavorite(article.url || '');
+            starBtn.textContent = nowFav ? '⭐' : '☆';
+            starBtn.classList.toggle('on', nowFav);
+
+            // お気に入りモード中なら、反映させるために再描画
+            if (showFavorites) {
+              loadNews();
+            }
+          };
+        }
+
+        list.appendChild(li);
+      });
+    }
+
+    async function loadNews() {
+      setActiveButtons();
+
+      const status = document.getElementById('status');
+      const list = document.getElementById('news-list');
+      const searchInput = document.getElementById('search-input');
+      const query = searchInput.value.trim();
+
+      status.textContent = 'ニュースを読み込み中...';
+      list.innerHTML = '';
+
+      // お気に入りモードなら API に行かずローカルだけで表示
+      if (showFavorites) {
+        const favs = filterFavoritesForCurrentView(query);
+        renderArticles(favs);
+        return;
+      }
+
+      try {
+        const params = new URLSearchParams({
+          category: currentCategory,
+          lang: currentLang,
+          range: String(currentRange),
+        });
+        if (query) {
+          params.append('q', query);
+        }
+
+        const res = await fetch(`/api/news?${params.toString()}`);
+        const data = await res.json();
+
+        if (!data.articles || data.articles.length === 0) {
+          status.textContent = 'ニュースが取得できませんでした。キーワードや期間を変えてみてもよいかもしれません。';
+          return;
+        }
+
+        renderArticles(data.articles);
+      } catch (err) {
+        console.error(err);
+        status.textContent = 'エラーが発生しました。コンソールを確認してください。';
+      }
+    }
+
+    // ボタンイベント
+    document.getElementById('btn-bess').onclick = () => { currentCategory = 'bess'; loadNews(); };
+    document.getElementById('btn-trading').onclick = () => { currentCategory = 'trading'; loadNews(); };
+    document.getElementById('btn-ja').onclick = () => { currentLang = 'ja'; loadNews(); };
+    document.getElementById('btn-en').onclick = () => { currentLang = 'en'; loadNews(); };
+
+    document.getElementById('btn-range-7').onclick = () => { currentRange = 7; loadNews(); };
+    document.getElementById('btn-range-30').onclick = () => { currentRange = 30; loadNews(); };
+    document.getElementById('btn-range-90').onclick = () => { currentRange = 90; loadNews(); };
+
+    document.getElementById('btn-search').onclick = () => loadNews();
+    document.getElementById('btn-clear').onclick = () => {
+      document.getElementById('search-input').value = '';
+      loadNews();
+    };
+    document.getElementById('search-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        loadNews();
+      }
+    });
+
+    document.getElementById('btn-mode-normal').onclick = () => {
+      showFavorites = false;
+      loadNews();
+    };
+    document.getElementById('btn-mode-fav').onclick = () => {
+      showFavorites = true;
+      loadNews();
+    };
+
+    // 初期表示
+    loadNews();
+  </script>
+</body>
+</html>
